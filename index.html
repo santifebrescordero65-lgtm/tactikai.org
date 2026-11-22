@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TACTIK AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Design tokens ─────────────────────────────────────── */
+:root {
+  /* Layout: dark, editorial, intelligence-agency meets tech */
+  --bg:          #09130d;
+  --surface:     #111c14;
+  --surface-2:   #1a2d1e;
+  --border:      #274033;
+  --border-lite: #1f3022;
+  --fg:          #dfeae2;
+  --fg-muted:    #6a9477;
+  --fg-dim:      #3d6047;
+  --accent:      #c9a227;
+  --accent-hover:#ddb73a;
+  --accent-dim:  #8a6e18;
+  --positive:    #3fa36a;
+  --radius:      6px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:        #f0f4f1;
+    --surface:   #ffffff;
+    --surface-2: #e8ede9;
+    --border:    #c0cfc4;
+    --border-lite:#d8e2da;
+    --fg:        #1a2a1e;
+    --fg-muted:  #4a6b53;
+    --fg-dim:    #8aad97;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg:          #09130d;
+  --surface:     #111c14;
+  --surface-2:   #1a2d1e;
+  --border:      #274033;
+  --border-lite: #1f3022;
+  --fg:          #dfeae2;
+  --fg-muted:    #6a9477;
+  --fg-dim:      #3d6047;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Nav ───────────────────────────────────────────────── */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 max(24px, env(safe-area-inset-left,0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--fg);
+}
+.nav-logo {
+  width: 32px;
+  height: 32px;
+  background: var(--accent);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #0a1510;
+  letter-spacing: -0.5px;
+}
+.nav-wordmark {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.nav-link {
+  color: var(--fg-muted);
+  text-decoration: none;
+  font-size: 13px;
+  transition: color 0.15s;
+}
+.nav-link:hover { color: var(--fg); }
+.btn-nav {
+  background: var(--accent);
+  color: #0a1510;
+  text-decoration: none;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  padding: 7px 16px;
+  border-radius: var(--radius);
+  transition: background 0.15s;
+}
+.btn-nav:hover { background: var(--accent-hover); }
+@media (max-width: 600px) {
+  .nav-links { gap: 12px; }
+  .nav-link { display: none; }
+}
+
+/* ── Hero ──────────────────────────────────────────────── */
+.hero {
+  padding: 80px max(24px, env(safe-area-inset-left,0px)) 72px;
+  max-width: 900px;
+  margin: 0 auto;
+  position: relative;
+}
+.hero-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hero-eyebrow-line {
+  width: 32px;
+  height: 1px;
+  background: var(--accent);
+}
+.hero-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(36px, 6vw, 64px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin-bottom: 24px;
+  color: var(--fg);
+}
+.hero-title em {
+  font-style: normal;
+  color: var(--accent);
+}
+.hero-sub {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--fg-muted);
+  max-width: 540px;
+  margin-bottom: 36px;
+}
+.hero-cta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #0a1510;
+  text-decoration: none;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  padding: 12px 24px;
+  border-radius: var(--radius);
+  transition: background 0.15s, transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.btn-secondary {
+  background: transparent;
+  color: var(--fg-muted);
+  text-decoration: none;
+  font-size: 14px;
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  transition: color 0.15s, border-color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-secondary:hover { color: var(--fg); border-color: var(--fg-muted); }
+
+/* ── Divider ───────────────────────────────────────────── */
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+
+/* ── What is TACTIK ────────────────────────────────────── */
+.what-section {
+  padding: 72px max(24px, env(safe-area-inset-left,0px));
+  max-width: 900px;
+  margin: 0 auto;
+}
+.section-label {
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--fg);
+  margin-bottom: 20px;
+  text-wrap: balance;
+}
+.section-body {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--fg-muted);
+  max-width: 580px;
+}
+
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 40px;
+}
+@media (max-width: 700px) {
+  .pillars { grid-template-columns: 1fr; }
+}
+.pillar {
+  background: var(--surface);
+  border: 1px solid var(--border-lite);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.pillar-icon {
+  width: 32px;
+  height: 32px;
+  background: rgba(201,162,39,0.12);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.pillar-icon svg { color: var(--accent); }
+.pillar-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 6px;
+}
+.pillar-desc {
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  line-height: 1.6;
+}
+
+/* ── In the Field ──────────────────────────────────────── */
+.field-section {
+  padding: 72px max(24px, env(safe-area-inset-left,0px));
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.case-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 32px;
+}
+@media (max-width: 700px) {
+  .case-cards { grid-template-columns: 1fr; }
+}
+.case-card {
+  background: var(--surface);
+  border: 1px solid var(--border-lite);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.15s;
+  text-decoration: none;
+  display: block;
+  color: var(--fg);
+}
+.case-card:hover {
+  border-color: var(--accent-dim);
+  transform: translateY(-2px);
+}
+.case-card-band {
+  height: 4px;
+  background: var(--accent);
+}
+.case-card-inner { padding: 20px; }
+.case-domain {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.case-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fg);
+  line-height: 1.3;
+  margin-bottom: 10px;
+}
+.case-desc {
+  font-size: 13px;
+  color: var(--fg-muted);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.case-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.case-tag {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  border: 1px solid var(--border-lite);
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+.case-cta {
+  font-size: 12px;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.case-cta-arrow {
+  transition: transform 0.15s;
+}
+.case-card:hover .case-cta-arrow { transform: translateX(3px); }
+
+/* ── Generator CTA ─────────────────────────────────────── */
+.generator-cta {
+  margin: 0 max(24px, env(safe-area-inset-left,0px)) 80px;
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.generator-cta-inner {
+  padding: 36px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.generator-cta-band {
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent) 0%, #3fa36a 100%);
+}
+.generator-cta-text h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 8px;
+  text-wrap: balance;
+}
+.generator-cta-text p {
+  font-size: 14px;
+  color: var(--fg-muted);
+  line-height: 1.6;
+}
+
+/* ── Footer ────────────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 24px max(24px, env(safe-area-inset-left,0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--fg-dim);
+}
+.footer-logo {
+  width: 22px;
+  height: 22px;
+  background: var(--accent-dim);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  color: #0a1510;
+}
+.footer-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  letter-spacing: 0.04em;
+}
+footer p {
+  font-size: 11px;
+  color: var(--fg-dim);
+}
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────── -->
+<nav class="nav">
+  <a href="/" class="nav-brand">
+    <div class="nav-logo">TA</div>
+    <div class="nav-wordmark">TACTIK AI</div>
+  </a>
+  <div class="nav-links">
+    <a href="#en-campo" class="nav-link">En el Campo</a>
+    <a href="generator.html" class="btn-nav">Generar Brief →</a>
+  </div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    <span class="hero-eyebrow-line"></span>
+    Inteligencia Comercial Accionable
+  </div>
+  <h1 class="hero-title">
+    De datos de mercado<br>a <em>decisiones de negocio</em>
+  </h1>
+  <p class="hero-sub">
+    TACTIK AI transforma información de mercado dispersa en briefings estructurados, listos para actuar. Sin análisis genérico. Sin páginas de relleno.
+  </p>
+  <div class="hero-cta">
+    <a href="generator.html" class="btn-primary">
+      Generar Nota de Avance
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <a href="#en-campo" class="btn-secondary">Ver casos de uso</a>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ── Qué es TACTIK ──────────────────────────────────── -->
+<section class="what-section">
+  <div class="section-label">Qué es TACTIK AI</div>
+  <h2 class="section-title">Inteligencia estructurada,<br>no páginas de texto</h2>
+  <p class="section-body">
+    TACTIK AI orquesta múltiples motores de inteligencia artificial sobre una misma consulta y sintetiza el resultado en formatos de acción: notas de avance, matrices de riesgo, tablas comparativas, señales de viabilidad. El output está diseñado para ser leído en 5 minutos y usado en la siguiente reunión.
+  </p>
+  <div class="pillars">
+    <div class="pillar">
+      <div class="pillar-icon">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 12h12M4 9h8M6 6h4M8 3v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="pillar-name">Protocolo Paralelo Ciego</div>
+      <div class="pillar-desc">Dos motores de IA procesan la misma consulta en simultáneo. Los resultados se auditan post-facto para consistencia.</div>
+    </div>
+    <div class="pillar">
+      <div class="pillar-icon">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1" stroke="currentColor" stroke-width="1.5"/><path d="M5 8h6M5 11h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+      <div class="pillar-name">Formato Nota de Avance</div>
+      <div class="pillar-desc">Brief estructurado en 8 secciones: ejecutivo, económico, canales, riesgos, validaciones, mensaje clave.</div>
+    </div>
+    <div class="pillar">
+      <div class="pillar-icon">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="pillar-name">Listo en Minutos</div>
+      <div class="pillar-desc">Ingresa el producto, el mercado y los parámetros económicos. TACTIK genera el documento completo en segundos.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ── En el Campo ────────────────────────────────────── -->
+<section class="field-section" id="en-campo">
+  <div class="section-label">En el Campo · Field Notebooks</div>
+  <h2 class="section-title">Casos de uso reales</h2>
+  <div class="case-cards">
+
+    <!-- Case 1: Business Intelligence -->
+    <a href="generator.html" class="case-card">
+      <div class="case-card-band"></div>
+      <div class="case-card-inner">
+        <div class="case-domain">Inteligencia Comercial</div>
+        <div class="case-title">Piloto Exportación Agrícola, Ecuador → Europa</div>
+        <div class="case-desc">
+          Exploración de viabilidad para exportación de producto premium hacia canales europeos en 2027. Análisis de 4 canales, referencial económico y matriz de riesgos.
+        </div>
+        <div class="case-tags">
+          <span class="case-tag">FOB Defensivo</span>
+          <span class="case-tag">Canales Premium</span>
+          <span class="case-tag">Matriz de Riesgo</span>
+          <span class="case-tag">Nota de Avance</span>
+        </div>
+        <div class="case-cta">
+          Generar tu propia nota
+          <span class="case-cta-arrow">→</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- Case 2: Altman Probe -->
+    <div class="case-card" style="cursor:default">
+      <div class="case-card-band" style="background: linear-gradient(90deg,#4a6b53,#3fa36a);"></div>
+      <div class="case-card-inner">
+        <div class="case-domain">Análisis Institucional · EXP-002</div>
+        <div class="case-title">The Altman Probe — Field Notebook Vol. 002</div>
+        <div class="case-desc">
+          Comparación paralela ciega: TACTIK AI vs. Claude Opus 4.7. Sam Altman como sujeto de análisis. 10 preguntas de caracterización institucional. Puntaje Freire y auditoría Backflow.
+        </div>
+        <div class="case-tags">
+          <span class="case-tag">Protocolo Paralelo</span>
+          <span class="case-tag">Freire Score</span>
+          <span class="case-tag">Backflow Audit</span>
+          <span class="case-tag">Field Notebook</span>
+        </div>
+        <div class="case-cta" style="color:var(--fg-dim)">
+          Próximamente
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── Generator CTA ──────────────────────────────────── -->
+<div style="padding: 0 max(24px, env(safe-area-inset-left,0px)); max-width: 900px; margin: 0 auto 80px;">
+  <div class="generator-cta" style="margin:0">
+    <div class="generator-cta-band"></div>
+    <div class="generator-cta-inner">
+      <div class="generator-cta-text">
+        <h3>¿Tienes un producto y un mercado?<br>Genera tu Nota de Avance ahora.</h3>
+        <p>Ingresa el producto, el origen, el mercado objetivo y los parámetros económicos.<br>TACTIK genera el brief completo en segundos.</p>
+      </div>
+      <a href="generator.html" class="btn-primary" style="white-space:nowrap;flex-shrink:0">
+        Ir al Generador →
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Footer ─────────────────────────────────────────── -->
+<footer>
+  <a href="/" class="footer-brand">
+    <div class="footer-logo">TA</div>
+    <div class="footer-name">TACTIK AI</div>
+  </a>
+  <p>Inteligencia comercial accionable · tactikai.org</p>
+</footer>
+
+</body>
+</html>

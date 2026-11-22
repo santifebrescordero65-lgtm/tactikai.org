@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Generador Nota de Avance — TACTIK AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Design tokens ─────────────────────────────────────── */
+:root {
+  /* Layout: dark tool shell / light document preview */
+  --bg:          #09130d;
+  --surface:     #111c14;
+  --surface-2:   #192619;
+  --surface-3:   #1f3022;
+  --border:      #274033;
+  --border-lite: #1f3022;
+  --fg:          #dfeae2;
+  --fg-muted:    #6a9477;
+  --fg-dim:      #3d6047;
+  --accent:      #c9a227;
+  --accent-hover:#ddb73a;
+  --accent-muted:#8a6e18;
+  --positive:    #3fa36a;
+  --negative:    #c05050;
+  --radius:      6px;
+
+  /* Document colors (light, print-like) */
+  --doc-header:  #1b3a2d;
+  --doc-header2: #22492f;
+  --doc-gold:    #c9a227;
+  --doc-bg:      #ffffff;
+  --doc-surface: #f8f5ef;
+  --doc-border:  #c8c0b0;
+  --doc-fg:      #1a1a1a;
+  --doc-muted:   #555;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:        #eef3ef;
+    --surface:   #f4f7f4;
+    --surface-2: #e8ede9;
+    --surface-3: #dfe6e0;
+    --border:    #c0cfc4;
+    --border-lite:#d8e2da;
+    --fg:        #1a2a1e;
+    --fg-muted:  #4a6b53;
+    --fg-dim:    #8aad97;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg:          #09130d;
+  --surface:     #111c14;
+  --surface-2:   #192619;
+  --surface-3:   #1f3022;
+  --border:      #274033;
+  --border-lite: #1f3022;
+  --fg:          #dfeae2;
+  --fg-muted:    #6a9477;
+  --fg-dim:      #3d6047;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Nav ───────────────────────────────────────────────── */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 max(20px, env(safe-area-inset-left,0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--fg);
+}
+.nav-logo {
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #0a1510;
+  letter-spacing: -0.5px;
+}
+.nav-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+.nav-sub {
+  font-size: 11px;
+  color: var(--fg-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-link {
+  color: var(--fg-muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+.nav-link:hover { color: var(--fg); }
+
+/* ── Main two-panel layout ─────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  min-height: calc(100vh - 52px);
+}
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+}
+
+/* ── Input panel ───────────────────────────────────────── */
+.input-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  max-height: calc(100vh - 52px);
+  position: sticky;
+  top: 52px;
+}
+@media (max-width: 860px) {
+  .input-panel { position: static; max-height: none; }
+}
+.panel-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-lite);
+}
+.panel-header h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.panel-header p {
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin-top: 4px;
+}
+
+.form-section {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-lite);
+}
+.form-section-label {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.field {
+  margin-bottom: 14px;
+}
+.field label {
+  display: block;
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin-bottom: 5px;
+}
+.field input, .field select, .field textarea {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--fg);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  padding: 8px 12px;
+  transition: border-color 0.15s;
+  appearance: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none;
+  border-color: var(--accent-muted);
+}
+.field textarea { resize: vertical; min-height: 60px; }
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.field select option { background: #1a2d20; }
+
+/* Economic table inputs */
+.econ-grid {
+  display: grid;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.econ-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  background: var(--surface-2);
+  padding: 8px 12px;
+  gap: 12px;
+}
+.econ-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.econ-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.econ-label { font-size: 12px; color: var(--fg-muted); }
+.econ-input {
+  width: 90px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 8px;
+  text-align: right;
+}
+.econ-input:focus { outline: none; border-color: var(--accent-muted); }
+.econ-row-computed { background: var(--surface-3); }
+.econ-computed-value {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 90px;
+  text-align: right;
+}
+
+/* Channel checkboxes */
+.channel-list { display: flex; flex-direction: column; gap: 8px; }
+.channel-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-lite);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.channel-option:has(input:checked) {
+  border-color: var(--accent-muted);
+  background: var(--surface-3);
+}
+.channel-option input { margin-top: 2px; accent-color: var(--accent); }
+.channel-option-text {}
+.channel-option-name { font-size: 13px; font-weight: 500; }
+.channel-option-desc { font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
+
+/* Generate button */
+.generate-wrap {
+  padding: 20px 24px;
+}
+.btn-generate {
+  width: 100%;
+  background: var(--accent);
+  color: #0a1510;
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  padding: 12px 24px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-generate:hover { background: var(--accent-hover); }
+.btn-generate:active { transform: scale(0.99); }
+
+/* ── Output panel ──────────────────────────────────────── */
+.output-panel {
+  background: #d9d4cb;
+  overflow-y: auto;
+  padding: 32px max(16px, env(safe-area-inset-right,0px)) 48px;
+}
+.output-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 12px;
+  color: #8a7f72;
+  text-align: center;
+}
+.output-placeholder svg {
+  opacity: 0.4;
+}
+.output-placeholder p {
+  font-size: 13px;
+}
+
+/* ── Document styles ───────────────────────────────────── */
+.nota-doc {
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--doc-bg);
+  box-shadow: 0 4px 32px rgba(0,0,0,0.25);
+  border-radius: 2px;
+  font-family: 'Inter', Georgia, serif;
+  color: var(--doc-fg);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.doc-cover {
+  background: var(--doc-header);
+  color: var(--doc-header-fg, #f5f0e8);
+  padding: 32px 36px 28px;
+}
+.doc-cover-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--doc-gold);
+  margin-bottom: 8px;
+}
+.doc-cover-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 20px;
+  line-height: 1.3;
+}
+.doc-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+}
+.doc-meta-item {}
+.doc-meta-key {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(245,240,232,0.5);
+  margin-bottom: 2px;
+}
+.doc-meta-val {
+  font-size: 13px;
+  color: rgba(245,240,232,0.95);
+}
+.doc-cover-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(201,162,39,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(245,240,232,0.5);
+}
+.doc-tactik-badge {
+  background: var(--doc-gold);
+  color: #0a1510;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+/* Document body */
+.doc-body {
+  padding: 0;
+}
+.doc-section {
+  padding: 24px 36px;
+  border-bottom: 1px solid #e8e2d8;
+}
+.doc-section:last-child { border-bottom: none; }
+
+.doc-section-num {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--doc-gold);
+  margin-bottom: 4px;
+}
+.doc-section-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--doc-header);
+  margin-bottom: 14px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--doc-header);
+}
+
+.doc-body-text {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--doc-fg);
+}
+.doc-body-text + .doc-body-text { margin-top: 10px; }
+
+/* Economic table */
+.econ-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.econ-table th {
+  background: var(--doc-header);
+  color: #f5f0e8;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  text-align: left;
+}
+.econ-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid #e8e2d8;
+}
+.econ-table tr:nth-child(even) td { background: var(--doc-surface); }
+.econ-table tr.total-row td {
+  background: #e8f0eb;
+  font-weight: 600;
+  color: #1b3a2d;
+  border-top: 2px solid #1b3a2d;
+}
+.econ-table td:last-child { text-align: right; font-weight: 500; }
+
+/* Channel cards */
+.channel-cards { display: flex; flex-direction: column; gap: 12px; }
+.channel-card {
+  border: 1px solid var(--doc-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.channel-card-header {
+  background: var(--doc-header);
+  color: #f5f0e8;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.channel-card-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+.channel-card-tag {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(201,162,39,0.25);
+  color: var(--doc-gold);
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+.channel-card-body { padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.channel-field-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--doc-muted);
+  margin-bottom: 4px;
+}
+.channel-field-value { font-size: 12.5px; color: var(--doc-fg); line-height: 1.55; }
+@media (max-width: 600px) {
+  .channel-card-body { grid-template-columns: 1fr; }
+}
+
+/* Risk table */
+.risk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.risk-table th {
+  background: var(--doc-header);
+  color: #f5f0e8;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 12px;
+  text-align: left;
+}
+.risk-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #e8e2d8;
+  vertical-align: top;
+}
+.risk-table tr:nth-child(even) td { background: var(--doc-surface); }
+.risk-label {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 2px;
+}
+.risk-high { background: #fce8e8; color: #a03030; }
+.risk-med  { background: #fdf3dc; color: #856020; }
+.risk-low  { background: #e8f5ed; color: #2d7a4a; }
+
+/* Validations checklist */
+.validation-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.validation-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.validation-box {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #1b3a2d;
+  border-radius: 2px;
+  margin-top: 2px;
+}
+
+/* Key message callout */
+.key-message {
+  background: var(--doc-surface);
+  border-left: 4px solid var(--doc-gold);
+  border-radius: 0 4px 4px 0;
+  padding: 16px 18px;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.6;
+  color: #1a1a1a;
+  position: relative;
+}
+.key-message-label {
+  font-style: normal;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9e7a1f;
+  margin-bottom: 8px;
+}
+
+/* Doc footer */
+.doc-footer {
+  padding: 16px 36px;
+  border-top: 1px solid #e8e2d8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #999;
+  background: var(--doc-surface);
+}
+.doc-footer-tactik {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.doc-footer-badge {
+  background: var(--doc-header);
+  color: var(--doc-gold);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+/* Print actions */
+.doc-actions {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 760px;
+  margin: 0 auto 12px;
+  gap: 8px;
+}
+.btn-action {
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-action:hover { color: var(--fg); border-color: var(--fg-muted); }
+
+@media print {
+  .nav, .input-panel, .doc-actions, .output-placeholder { display: none !important; }
+  .app { display: block; }
+  .output-panel { background: white; padding: 0; }
+  .nota-doc { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────── -->
+<nav class="nav">
+  <a href="/" class="nav-brand">
+    <div class="nav-logo">TA</div>
+    <div>
+      <div class="nav-title">TACTIK AI</div>
+    </div>
+  </a>
+  <div style="font-size:11px;color:var(--fg-muted);letter-spacing:0.06em;text-transform:uppercase;">Generador · Nota de Avance</div>
+  <div class="nav-actions">
+    <a href="/" class="nav-link">Inicio</a>
+  </div>
+</nav>
+
+<!-- ── Main App ────────────────────────────────────────── -->
+<div class="app">
+
+  <!-- Input Panel -->
+  <aside class="input-panel">
+    <div class="panel-header">
+      <h2>Nueva Nota de Avance</h2>
+      <p>Completa los campos y genera un brief de inteligencia comercial estructurado.</p>
+    </div>
+
+    <!-- Section 1: Proyecto -->
+    <div class="form-section">
+      <div class="form-section-label">01 · Proyecto</div>
+
+      <div class="field">
+        <label>Producto o Categoría</label>
+        <input type="text" id="product" placeholder="ej. Banano Premium, Cacao, Café Especial">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>País de Origen</label>
+          <input type="text" id="origin" placeholder="ej. Ecuador">
+        </div>
+        <div class="field">
+          <label>Mercado Objetivo</label>
+          <input type="text" id="market" placeholder="ej. Europa Nórdica">
+        </div>
+      </div>
+      <div class="field">
+        <label>Propósito del Análisis</label>
+        <textarea id="purpose" placeholder="ej. Exploración de viabilidad de exportación hacia canales premium europeos en 2027"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Preparado para</label>
+          <input type="text" id="prep-for" placeholder="ej. Isabel M.">
+        </div>
+        <div class="field">
+          <label>Versión</label>
+          <input type="text" id="version" placeholder="V1 · 2025" value="V1">
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Referencial Económico -->
+    <div class="form-section">
+      <div class="form-section-label">02 · Referencial Económico</div>
+      <div class="field" style="margin-bottom:0">
+        <label style="margin-bottom:8px">Parámetros por unidad (USD)</label>
+        <div class="econ-grid">
+          <div class="econ-row">
+            <span class="econ-label">Precio finca / compra</span>
+            <input class="econ-input" id="farm-price" type="number" step="0.01" value="8.50" oninput="updateMargin()">
+          </div>
+          <div class="econ-row">
+            <span class="econ-label">Costo unitario total</span>
+            <input class="econ-input" id="cost" type="number" step="0.01" value="6.10" oninput="updateMargin()">
+          </div>
+          <div class="econ-row econ-row-computed">
+            <span class="econ-label">Margen bruto (calculado)</span>
+            <span class="econ-computed-value" id="margin-display">$2.40</span>
+          </div>
+          <div class="econ-row">
+            <span class="econ-label">FOB defensa propuesto</span>
+            <input class="econ-input" id="fob" type="number" step="0.01" value="14.00" oninput="updateMargin()">
+          </div>
+          <div class="econ-row">
+            <span class="econ-label">Unidad de medida</span>
+            <input class="econ-input" id="unit" type="text" value="caja" placeholder="caja / kg / lb">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Canales -->
+    <div class="form-section">
+      <div class="form-section-label">03 · Canales de Mercado</div>
+      <div class="channel-list">
+        <label class="channel-option">
+          <input type="checkbox" name="channel" value="nordic-premium" checked>
+          <div class="channel-option-text">
+            <div class="channel-option-name">Premium Nórdico</div>
+            <div class="channel-option-desc">Retailers premium: RIMI, ICA Kvantum, Netto Organic</div>
+          </div>
+        </label>
+        <label class="channel-option">
+          <input type="checkbox" name="channel" value="german-bio" checked>
+          <div class="channel-option-text">
+            <div class="channel-option-name">Bio Alemán</div>
+            <div class="channel-option-desc">EDEKA Bio, Rewe Bio, Basic AG</div>
+          </div>
+        </label>
+        <label class="channel-option">
+          <input type="checkbox" name="channel" value="nordic-coop">
+          <div class="channel-option-text">
+            <div class="channel-option-name">Cooperativa Nórdica</div>
+            <div class="channel-option-desc">COOP Nordic, Favrskov, contratos marco</div>
+          </div>
+        </label>
+        <label class="channel-option">
+          <input type="checkbox" name="channel" value="hub-rotterdam">
+          <div class="channel-option-text">
+            <div class="channel-option-name">Hub Europa Occidental</div>
+            <div class="channel-option-desc">Importadores consolidadores, Rotterdam / Amberes</div>
+          </div>
+        </label>
+        <label class="channel-option">
+          <input type="checkbox" name="channel" value="uk-premium">
+          <div class="channel-option-text">
+            <div class="channel-option-name">Premium Reino Unido</div>
+            <div class="channel-option-desc">Waitrose, M&amp;S Food, Ocado Organic</div>
+          </div>
+        </label>
+        <label class="channel-option">
+          <input type="checkbox" name="channel" value="french-premium">
+          <div class="channel-option-text">
+            <div class="channel-option-name">Premium Francés</div>
+            <div class="channel-option-desc">Carrefour Bio, Monoprix Bio, La Vie Claire</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Section 4: Opciones -->
+    <div class="form-section">
+      <div class="form-section-label">04 · Categoría de Riesgo</div>
+      <div class="field">
+        <label>Tipo de Producto</label>
+        <select id="product-type">
+          <option value="fresh-produce">Producto fresco / perecedero</option>
+          <option value="processed-food">Alimento procesado / empacado</option>
+          <option value="commodity-agri">Commodity agrícola (seco / no perecedero)</option>
+          <option value="textile">Textil / confección</option>
+          <option value="industrial">Industrial / manufactura</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Generate -->
+    <div class="generate-wrap">
+      <button class="btn-generate" onclick="generateNota()">
+        Generar Nota de Avance →
+      </button>
+    </div>
+  </aside>
+
+  <!-- Output Panel -->
+  <main class="output-panel" id="output-panel">
+    <div class="output-placeholder" id="placeholder">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="6" width="32" height="38" rx="2" stroke="#8a7f72" stroke-width="2"/>
+        <rect x="14" y="14" width="20" height="2" rx="1" fill="#8a7f72"/>
+        <rect x="14" y="20" width="16" height="2" rx="1" fill="#8a7f72"/>
+        <rect x="14" y="26" width="20" height="2" rx="1" fill="#8a7f72"/>
+        <rect x="14" y="32" width="12" height="2" rx="1" fill="#8a7f72"/>
+        <rect x="8" y="6" width="32" height="10" rx="2" fill="#8a7f72" opacity="0.3"/>
+      </svg>
+      <p>Completa el formulario y presiona<br><strong>Generar Nota de Avance</strong></p>
+    </div>
+  </main>
+</div>
+
+<script>
+function updateMargin() {
+  const farmPrice = parseFloat(document.getElementById('farm-price').value) || 0;
+  const cost = parseFloat(document.getElementById('cost').value) || 0;
+  const margin = farmPrice - cost;
+  const el = document.getElementById('margin-display');
+  el.textContent = '$' + margin.toFixed(2);
+  el.style.color = margin > 0 ? 'var(--accent)' : 'var(--negative)';
+}
+
+function fmt(n) {
+  return '$' + parseFloat(n).toFixed(2);
+}
+
+const CHANNEL_TEMPLATES = {
+  'nordic-premium': (p) => ({
+    name: 'Canal Premium Nórdico',
+    tag: 'Alta Exigencia',
+    reading: `Los retailers premium nórdicos (RIMI, ICA Kvantum, Netto Organic) muestran demanda creciente en el segmento ${p.product} de trazabilidad verificada. Ticket de entrada elevado; requiere certificación orgánica activa y propuesta de etiquetado en idiomas locales.`,
+    condition: `Presentar certificado orgánico vigente + propuesta de trazabilidad finca-a-anaquel. Volumen mínimo estimado: 2 contenedores por envío. No avanzar sin confirmación de precio FOB por el importador.`
+  }),
+  'german-bio': (p) => ({
+    name: 'Canal Bio Alemán',
+    tag: 'Alta Competencia',
+    reading: `El mercado bio alemán (EDEKA Bio, Rewe Bio, Basic AG) es el mayor de Europa para ${p.product} orgánico. Alta competencia proveniente de Perú y Colombia con certificaciones Fairtrade consolidadas. Margen de entrada solo si se diferencia en trazabilidad o se compite en precio.`,
+    condition: `Requiere certificación Fairtrade o SPP activa. Validar precio FOB vs. fuentes peruanas ya establecidas. Consultar con un broker alemán antes de formalizar oferta.`
+  }),
+  'nordic-coop': (p) => ({
+    name: 'Cooperativa Nórdica',
+    tag: 'Acceso Largo',
+    reading: `Cooperativas de distribución (COOP Nordic, Favrskov) operan con contratos marco anuales para ${p.product}. Proceso de entrada más largo (6–9 meses), pero contratos más estables y predecibles. Precio FOB negociado con margen fijo.`,
+    condition: `Proceso de licitación formal. Recomendado como canal secundario de consolidación, no de entrada inmediata. Contactar área de sourcing al menos 10 meses antes del inicio de temporada objetivo.`
+  }),
+  'hub-rotterdam': (p) => ({
+    name: 'Hub Europa Occidental',
+    tag: 'Volumen / Margen Bajo',
+    reading: `Importadores consolidadores en Rotterdam/Amberes procesan ${p.product} para redistribución a múltiples mercados europeos. FOB competitivo, volumen alto, márgenes reducidos. Válido como canal de aprendizaje o para absorber volumen excedente.`,
+    condition: `Solo rentable si el costo total de exportación se puede mantener bajo ${fmt(p.fob * 0.85)}/${p.unit}. Requiere confirmación de flete real y overhead exportador antes de cualquier oferta formal.`
+  }),
+  'uk-premium': (p) => ({
+    name: 'Premium Reino Unido',
+    tag: 'Post-Brexit',
+    reading: `Los canales premium del Reino Unido (Waitrose, M&S Food, Ocado Organic) mantienen demanda estable en ${p.product} de origen certificado. Post-Brexit implica aranceles adicionales y requisitos de etiquetado específicos para UK.`,
+    condition: `Verificar aranceles UK Global Tariff vigentes para la categoría del producto. Requiere socio logístico con experiencia en aduana post-Brexit. Evaluar si el margen en ${fmt(p.fob)}/${p.unit} absorbe el costo arancelario adicional.`
+  }),
+  'french-premium': (p) => ({
+    name: 'Canal Premium Francés',
+    tag: 'Exige Certificación',
+    reading: `Carrefour Bio, Monoprix Bio y La Vie Claire requieren proveedores con certificación AB (Agriculture Biologique) o equivalente reconocida en Francia para ${p.product}. Canal con buen precio pero requerimientos documentales altos.`,
+    condition: `Confirmar reconocimiento de la certificación orgánica del exportador bajo estándar AB francés. Evaluar necesidad de auditoría de proveedor in-situ antes de primer pedido.`
+  })
+};
+
+const RISK_TEMPLATES = {
+  'fresh-produce': [
+    { level:'high', risk:'Restricciones fitosanitarias',    why:`La UE mantiene inspecciones de calidad en puertos de entrada para productos frescos. Un rechazo afecta reputación y genera costo logístico total.`, treatment:'Certificar pre-embarque con AGROCALIDAD. Activar protocolo de trazabilidad en finca. Revisar lista de plagas cuarentenarias europeas para la categoría.' },
+    { level:'high', risk:'Cadena de frío / logística',      why:`La interrupción de la cadena de frío en tránsito destruye el valor del embarque. El costo de flete marítimo fluctuó ±40% en 2024–2025.`, treatment:'Negociar contratos de flete con cláusula de ajuste trimestral. Evaluar consolidación de carga. Especificar temperatura objetivo en BL y póliza de seguro.' },
+    { level:'med',  risk:'Volatilidad de precio FOB',       why:'El precio de referencia en mercado europeo puede variar por estacionalidad, entrada de competidores o cambios en demanda retail.', treatment:'Establecer FOB defensivo con margen de seguridad. No firmar contrato sin confirmación de precio por el importador. Monitorear precios de referencia Sopex/Euromonitor.' },
+    { level:'med',  risk:'Concentración de canal',          why:'Dependencia de un solo importador o cadena aumenta el riesgo de ruptura contractual o presión a la baja en próximas temporadas.', treatment:'Diversificar hacia al menos 2 canales desde la primera temporada. No comprometer más del 60% del volumen con un solo comprador.' },
+    { level:'low',  risk:'Riesgo cambiario EUR/USD',        why:'Transacciones en EUR exponen al exportador si el dólar se aprecia. Aplica si hay costos en moneda local.', treatment:'Negociar contratos en USD cuando sea posible. Evaluar cobertura cambiaria para contratos anuales mayores a USD 500K.' }
+  ],
+  'processed-food': [
+    { level:'high', risk:'Etiquetado y regulación UE',      why:`El Reglamento (UE) 1169/2011 exige información nutricional, alérgenos y origen en idioma local. Incumplimiento bloquea importación.`, treatment:'Contratar servicio de revisión regulatoria europeo antes de primer envío. Producir etiquetas con texto en idioma del mercado destino.' },
+    { level:'high', risk:'Vida útil / caducidad',          why:'El tiempo de tránsito (20–35 días) más tiempo en anaquel puede dejar margen insuficiente de vida útil para el retailer.', treatment:'Confirmar vida útil mínima aceptable por canal antes de producir. Negociar margen de vida útil en contrato de compra.' },
+    { level:'med',  risk:'Competencia de precios',          why:'Productos similares de origen asiático y europeo compiten con ventaja de costo o menor tiempo de tránsito.', treatment:'Posicionar en valor diferenciado (certificación, origen, trazabilidad) vs. precio. No entrar en guerra de precios con commodities consolidados.' },
+    { level:'med',  risk:'Volatilidad de precio FOB',       why:'El precio de referencia en mercado europeo puede variar por estacionalidad, entrada de competidores o cambios en demanda retail.', treatment:'Establecer FOB defensivo con margen de seguridad. No firmar contrato sin confirmación de precio por el importador.' },
+    { level:'low',  risk:'Riesgo cambiario EUR/USD',        why:'Transacciones en EUR exponen al exportador si el dólar se aprecia.', treatment:'Negociar contratos en USD cuando sea posible.' }
+  ],
+  'commodity-agri': [
+    { level:'high', risk:'Volatilidad de precio de commodity', why:'El precio internacional del commodity puede cambiar significativamente entre negociación y entrega, afectando márgenes.', treatment:'Usar contratos forward o futuros para fijar precio. Establecer cláusulas de ajuste en contratos de largo plazo.' },
+    { level:'high', risk:'Calidad y homogeneidad',          why:'Los compradores europeos de commodities agrícolas exigen estricta consistencia en parámetros (humedad, granulometría, etc.).', treatment:'Implementar control de calidad en origen con laboratorio certificado. Incluir análisis de muestra previa a embarque en cada contrato.' },
+    { level:'med',  risk:'Restricciones de origen',         why:'Algunos commodities enfrentan revisiones de sostenibilidad (EUDR para cacao, café, madera) que pueden bloquear importación desde 2025.', treatment:'Verificar aplicabilidad del EUDR al producto. Preparar documentación de trazabilidad de origen exigida por el reglamento europeo.' },
+    { level:'med',  risk:'Concentración de canal',          why:'Dependencia de un solo trader puede generar presión de precio sostenida.', treatment:'Diversificar hacia al menos 2 compradores. Explorar venta directa a tostadores o procesadores finales cuando sea viable.' },
+    { level:'low',  risk:'Riesgo cambiario',               why:'Volatilidad del tipo de cambio puede afectar rentabilidad.', treatment:'Negociar contratos en USD. Evaluar cobertura para contratos grandes.' }
+  ],
+  'textile': [
+    { level:'high', risk:'Cumplimiento ESG / HRDD',         why:'La Ley europea de diligencia debida empresarial (CS3D) exige trazabilidad de cadena de valor. Incumplimiento bloquea importación de grandes retailers.', treatment:'Preparar auditoría de proveedores y trabajadores. Documentar toda la cadena desde fibra hasta producto final.' },
+    { level:'high', risk:'Lead time y gestión de inventario', why:'Los retailers europeos operan con ciclos de moda que exigen tiempos de entrega precisos. Retrasos generan cancelaciones.', treatment:'Mapear y validar lead time real antes de primer pedido. Incluir penalidades y bonos por cumplimiento en contrato.' },
+    { level:'med',  risk:'Consistencia de calidad',         why:'Variaciones de tono, tejido o corte entre lotes son causa común de rechazos y devoluciones costosas.', treatment:'Implementar aprobación de pre-producción por el comprador. Establecer laboratorio de pruebas textiles certificado.' },
+    { level:'med',  risk:'Competencia Asia',               why:'Proveedores de Bangladesh, Vietnam y Camboya operan con estructuras de costo menores.', treatment:'Posicionar en precio justo, trazabilidad y tiempo de entrega más corto hacia EE.UU./Europa occidental vs. Asia.' },
+    { level:'low',  risk:'Riesgo cambiario',               why:'Transacciones en EUR exponen al exportador.', treatment:'Negociar en USD. Evaluar cobertura para contratos anuales.' }
+  ],
+  'industrial': [
+    { level:'high', risk:'Certificación CE y normas técnicas', why:'Productos industriales requieren marcado CE y cumplimiento de directivas europeas específicas (maquinaria, eléctrico, etc.).', treatment:'Contratar Organismo Notificado europeo para certificación CE. Verificar directivas aplicables antes de producir para exportar.' },
+    { level:'high', risk:'Servicio posventa y repuestos',   why:'Los compradores europeos exigen garantía de soporte técnico y disponibilidad de repuestos locales.', treatment:'Establecer acuerdo con distribuidor europeo para soporte técnico. Dimensionar stock de repuestos críticos en bodega europea.' },
+    { level:'med',  risk:'Competencia de precios Asia',    why:'Fabricantes chinos y del sudeste asiático operan con costos sustancialmente menores en manufactura estándar.', treatment:'Enfocar propuesta en customización, tiempo de entrega y soporte técnico cercano vs. precio base.' },
+    { level:'med',  risk:'Términos de pago',              why:'Compradores europeos B2B típicamente negocian pago a 60–90 días, generando necesidad de capital de trabajo.', treatment:'Incluir financiamiento de exportación (COFIDE, EXIM) en estructura de costo. Evaluar seguro de crédito para clientes nuevos.' },
+    { level:'low',  risk:'Logística y transporte',        why:'Flete y seguros para industria pesada o bulky pueden consumir margen inesperadamente.', treatment:'Incluir costo logístico real (flete, seguro, despacho aduanero) en modelo económico de cotización.' }
+  ]
+};
+
+const VALIDATIONS = {
+  'fresh-produce': [
+    'Confirmar certificación orgánica vigente y reconocimiento en mercado destino',
+    'Obtener cotización de flete marítimo refrigerado Ecuador → puerto destino',
+    'Verificar lista de requisitos fitosanitarios para importación en UE (actualizada 2025)',
+    'Confirmar capacidad de suministro mínima anual requerida por canal prioritario',
+    'Validar precio FOB defensivo con al menos un importador del canal objetivo',
+    'Revisar seguro de carga y cobertura de cadena de frío',
+    'Confirmar disponibilidad de fruta certificada y calendario de cosecha'
+  ],
+  'processed-food': [
+    'Revisar etiquetado actual vs. requisitos Reglamento (UE) 1169/2011',
+    'Confirmar vida útil del producto post-producción y margen aceptable para retail europeo',
+    'Obtener cotización de flete y seguro para el primer contenedor de prueba',
+    'Validar precio FOB con distribuidor o broker del mercado objetivo',
+    'Revisar registros sanitarios y equivalencias con EFSA',
+    'Confirmar capacidad de producción para escalar si el canal hace pedido firme'
+  ],
+  'commodity-agri': [
+    'Verificar aplicabilidad del EUDR (Reglamento de Deforestación UE) al producto',
+    'Confirmar precio de referencia internacional y margen sobre costo de producción',
+    'Obtener análisis de laboratorio certificado para parámetros de calidad exigidos',
+    'Consultar con trader europeo sobre condiciones actuales de mercado y FOB competitivo',
+    'Revisar certificaciones de sostenibilidad disponibles (Rainforest Alliance, Fairtrade, etc.)',
+    'Confirmar capacidad de volumen mínimo por contrato con proveedor/finca'
+  ],
+  'textile': [
+    'Mapear cadena de proveedores completa desde fibra hasta producto final (HRDD)',
+    'Confirmar lead time real de producción y capacidad instalada disponible',
+    'Obtener muestras aprobadas por comprador potencial (pre-producción)',
+    'Verificar aplicabilidad de CS3D (Ley de Diligencia Debida empresarial UE)',
+    'Confirmar precio FOB competitivo vs. cotizaciones recientes de Bangladesh/Vietnam',
+    'Revisar certificaciones de sostenibilidad textil disponibles (GOTS, OEKO-TEX)'
+  ],
+  'industrial': [
+    'Verificar directivas CE aplicables al producto para marcado y certificación',
+    'Identificar Organismo Notificado europeo para proceso de certificación CE',
+    'Confirmar disponibilidad de socio distribuidor europeo con capacidad de soporte técnico',
+    'Obtener cotización de flete, seguro y agente aduanero europeo para primer pedido',
+    'Revisar términos de pago habituales en el sector para compradores europeos',
+    'Validar precio FOB con al menos dos compradores potenciales identificados'
+  ]
+};
+
+function buildChannelCard(ch, p) {
+  const t = CHANNEL_TEMPLATES[ch] ? CHANNEL_TEMPLATES[ch](p) : null;
+  if (!t) return '';
+  return `
+    <div class="channel-card">
+      <div class="channel-card-header">
+        <span class="channel-card-name">${t.name}</span>
+        <span class="channel-card-tag">${t.tag}</span>
+      </div>
+      <div class="channel-card-body">
+        <div>
+          <div class="channel-field-label">Lectura Preliminar</div>
+          <div class="channel-field-value">${t.reading}</div>
+        </div>
+        <div>
+          <div class="channel-field-label">Condición para Avanzar</div>
+          <div class="channel-field-value">${t.condition}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function buildRiskRows(risks) {
+  return risks.map(r => `
+    <tr>
+      <td><span class="risk-label risk-${r.level === 'high' ? 'high' : r.level === 'med' ? 'med' : 'low'}">${r.level === 'high' ? 'Alto' : r.level === 'med' ? 'Medio' : 'Bajo'}</span></td>
+      <td>${r.risk}</td>
+      <td>${r.why}</td>
+      <td>${r.treatment}</td>
+    </tr>`).join('');
+}
+
+function buildValidations(type) {
+  const items = VALIDATIONS[type] || VALIDATIONS['fresh-produce'];
+  return items.map(v => `
+    <li class="validation-item">
+      <div class="validation-box"></div>
+      <span>${v}</span>
+    </li>`).join('');
+}
+
+function generateNota() {
+  const product     = document.getElementById('product').value.trim() || 'Producto';
+  const origin      = document.getElementById('origin').value.trim() || 'País de origen';
+  const market      = document.getElementById('market').value.trim() || 'Mercado europeo';
+  const purpose     = document.getElementById('purpose').value.trim() || 'Exploración de viabilidad de exportación';
+  const prepFor     = document.getElementById('prep-for').value.trim() || '—';
+  const version     = document.getElementById('version').value.trim() || 'V1';
+  const farmPrice   = parseFloat(document.getElementById('farm-price').value) || 8.50;
+  const cost        = parseFloat(document.getElementById('cost').value) || 6.10;
+  const fob         = parseFloat(document.getElementById('fob').value) || 14.00;
+  const unit        = document.getElementById('unit').value.trim() || 'caja';
+  const margin      = farmPrice - cost;
+  const marginPct   = fob > 0 ? ((margin / fob) * 100).toFixed(1) : '—';
+  const productType = document.getElementById('product-type').value;
+
+  const selectedChannels = Array.from(
+    document.querySelectorAll('input[name="channel"]:checked')
+  ).map(el => el.value);
+
+  const channelCount = selectedChannels.length;
+  const risks = RISK_TEMPLATES[productType] || RISK_TEMPLATES['fresh-produce'];
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('es-ES', {year:'numeric', month:'long', day:'numeric'});
+
+  const doc = `
+<div class="doc-actions">
+  <button class="btn-action" onclick="window.print()">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 2h8v4H4V2zm-2 4h12v6H4v-4H2V6zm10 0v2h2V6h-2zM4 10v4h8v-4H4z" fill="currentColor"/></svg>
+    Imprimir
+  </button>
+</div>
+<div class="nota-doc">
+  <!-- Cover -->
+  <div class="doc-cover">
+    <div class="doc-cover-eyebrow">Nota de Avance · Inteligencia Comercial</div>
+    <div class="doc-cover-title">${product}<br>${origin} → ${market}</div>
+    <div class="doc-meta-grid">
+      <div class="doc-meta-item">
+        <div class="doc-meta-key">Preparado Para</div>
+        <div class="doc-meta-val">${prepFor}</div>
+      </div>
+      <div class="doc-meta-item">
+        <div class="doc-meta-key">Fecha</div>
+        <div class="doc-meta-val">${dateStr}</div>
+      </div>
+      <div class="doc-meta-item">
+        <div class="doc-meta-key">Versión</div>
+        <div class="doc-meta-val">${version} · Uso Interno</div>
+      </div>
+      <div class="doc-meta-item">
+        <div class="doc-meta-key">Canales Evaluados</div>
+        <div class="doc-meta-val">${channelCount} canal${channelCount !== 1 ? 'es' : ''}</div>
+      </div>
+    </div>
+    <div class="doc-cover-footer">
+      <span>Propósito: ${purpose}</span>
+      <span class="doc-tactik-badge">TACTIK AI</span>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="doc-body">
+
+    <!-- 1. Resumen Ejecutivo -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 1</div>
+      <div class="doc-section-title">Resumen Ejecutivo</div>
+      <p class="doc-body-text">
+        Tras un análisis preliminar de canales en <strong>${market}</strong>, TACTIK AI identificó <strong>${channelCount} canal${channelCount !== 1 ? 'es' : ''}</strong> con condiciones estructurales potencialmente compatibles con el piloto de exportación de <strong>${product}</strong> procedente de <strong>${origin}</strong>. El presente informe mapea los parámetros económicos de referencia, identifica los canales con mayor potencial de entrada y señala las validaciones requeridas para avanzar a una propuesta formal.
+      </p>
+      <p class="doc-body-text">
+        La lectura de precio preliminar para <strong>${market}</strong> sugiere una banda FOB defensiva de <strong>${fmt(fob)}/${unit}</strong> o más para proteger el margen del exportador (${fmt(margin)}/${unit}, ${marginPct}% sobre FOB). Esta cifra deberá ajustarse con cotizaciones reales de flete, maduración y overhead exportador confirmados. El análisis no constituye oferta ni compromiso comercial; es un instrumento de navegación para la toma de decisiones del equipo de exportación.
+      </p>
+    </div>
+
+    <!-- 2. Referencial Económico -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 2</div>
+      <div class="doc-section-title">Referencial Económico</div>
+      <div style="overflow-x:auto">
+        <table class="econ-table">
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th>Referencia (USD/${unit})</th>
+              <th>Nota</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Precio finca / compra</td>
+              <td>${fmt(farmPrice)}</td>
+              <td>Precio de referencia en origen</td>
+            </tr>
+            <tr>
+              <td>Costo unitario total (producción / proceso)</td>
+              <td>${fmt(cost)}</td>
+              <td>Incluye empaque, mano de obra, indirectos</td>
+            </tr>
+            <tr class="total-row">
+              <td>Margen bruto estimado</td>
+              <td>${fmt(margin)}</td>
+              <td>${marginPct}% sobre precio de referencia</td>
+            </tr>
+            <tr>
+              <td>FOB defensa propuesto</td>
+              <td>${fmt(fob)}</td>
+              <td>Precio mínimo de salida para proteger margen</td>
+            </tr>
+            <tr>
+              <td>Flete estimado (a confirmar)</td>
+              <td>Por confirmar</td>
+              <td>Cotizar con naviera / consolidador</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. Alcance -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 3</div>
+      <div class="doc-section-title">Alcance del Análisis</div>
+      <p class="doc-body-text">
+        Este análisis cubre <strong>${channelCount} canal${channelCount !== 1 ? 'es de distribución' : ' de distribución'}</strong> en <strong>${market}</strong>: ${selectedChannels.map(c => (CHANNEL_TEMPLATES[c] ? CHANNEL_TEMPLATES[c]({product, fob, unit}).name : c)).join(', ')}. Para cada canal se presenta una lectura preliminar de condiciones de mercado y los requisitos mínimos de entrada identificados por TACTIK AI.
+      </p>
+      <p class="doc-body-text">
+        El análisis no incluye contactos comerciales específicos, ni nombres de clientes, brokers o distribuidores. Esta información se desarrollará en la fase de validación posterior a la confirmación de viabilidad económica y certificaciones. Los datos de precio y condiciones de mercado son referenciales y deben validarse con actores del sector antes de formalizar cualquier oferta.
+      </p>
+    </div>
+
+    <!-- 4. Canales -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 4</div>
+      <div class="doc-section-title">Canales de Mercado</div>
+      <div class="channel-cards">
+        ${selectedChannels.map(ch => buildChannelCard(ch, {product, market, fob, unit})).join('')}
+      </div>
+    </div>
+
+    <!-- 5. Lectura de Precio -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 5</div>
+      <div class="doc-section-title">Lectura Preliminar de Precio</div>
+      <p class="doc-body-text">
+        Para que el exportador de <strong>${origin}</strong> proteja un margen operativo mínimo de <strong>${fmt(margin)}/${unit}</strong>, el precio FOB no debe ser inferior a <strong>${fmt(fob)}/${unit}</strong>. Esta cifra es defensiva: considera el costo unitario de producción declarado, pero aún no incorpora el costo exacto de flete marítimo, maduración o gastos de exportación, que deberán confirmarse con cotizaciones reales.
+      </p>
+      <p class="doc-body-text">
+        Los canales de mayor valor en ${market} (Premium, Bio) suelen operar con precios FOB un 15–25% por encima del nivel de hubs de distribución mayorista. Para los canales seleccionados, el precio ${fmt(fob)}/${unit} es preliminarmente compatible con al menos ${Math.max(1, channelCount - 1)} de los ${channelCount} canales evaluados, sujeto a validación de certificaciones y volumen disponible.
+      </p>
+    </div>
+
+    <!-- 6. Riesgos -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 6</div>
+      <div class="doc-section-title">Tabla de Riesgos</div>
+      <div style="overflow-x:auto">
+        <table class="risk-table">
+          <thead>
+            <tr>
+              <th>Nivel</th>
+              <th>Riesgo</th>
+              <th>Por Qué Importa</th>
+              <th>Tratamiento</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${buildRiskRows(risks)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 7. Validaciones -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 7</div>
+      <div class="doc-section-title">Validaciones Pendientes</div>
+      <ul class="validation-list">
+        ${buildValidations(productType)}
+      </ul>
+    </div>
+
+    <!-- 8. Mensaje Clave -->
+    <div class="doc-section">
+      <div class="doc-section-num">Sección 8</div>
+      <div class="doc-section-title">Mensaje Clave</div>
+      <div class="key-message">
+        <div class="key-message-label">Lectura TACTIK AI</div>
+        El piloto de exportación de <strong>${product}</strong> desde <strong>${origin}</strong> hacia <strong>${market}</strong> muestra señales preliminares de viabilidad en ${channelCount > 2 ? 'varios' : 'algunos'} de los canales evaluados, condicionada a la confirmación de certificaciones y un FOB mínimo de <strong>${fmt(fob)}/${unit}</strong>. El paso inmediato es completar las validaciones pendientes antes de hacer cualquier oferta formal a compradores europeos. No avanzar a propuesta sin precio confirmado de flete y certificación activa vigente.
+      </div>
+    </div>
+
+  </div><!-- end doc-body -->
+
+  <div class="doc-footer">
+    <span>Documento de uso interno · No distribuir sin autorización</span>
+    <div class="doc-footer-tactik">
+      <span>Generado con</span>
+      <span class="doc-footer-badge">TACTIK AI</span>
+      <span>· tactikai.org · ${dateStr}</span>
+    </div>
+  </div>
+</div>`;
+
+  const panel = document.getElementById('output-panel');
+  panel.innerHTML = doc;
+  panel.scrollTop = 0;
+}
+
+// Initialize margin display
+updateMargin();
+</script>
+</body>
+</html>
