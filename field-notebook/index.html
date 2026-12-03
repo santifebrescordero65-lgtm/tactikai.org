@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TACTIK — Field Notebook</title>
+  <meta name="description" content="TACTIK Field Notebook: dated experiments that test TACTIK AI in the open, with method and results side by side.">
+  <link rel="stylesheet" href="assets/notebook.css">
+  <style>
+    .exp-list { display: flex; flex-direction: column; gap: 12px; }
+    .exp-card {
+      display: grid; grid-template-columns: 110px 1fr auto; gap: 20px; align-items: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 20px 22px; text-decoration: none; color: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    a.exp-card:hover { border-color: rgba(6,182,212,0.45); background: rgba(6,182,212,0.03); }
+    .exp-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; font-weight: 700; color: var(--cyan); }
+    .exp-vol { font-size: 0.68rem; color: var(--muted2); margin-top: 2px; }
+    .exp-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+    .exp-sum { font-size: 0.8rem; color: var(--muted); }
+    .exp-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.7rem; color: var(--muted2); margin-top: 8px; }
+    .exp-meta b { color: var(--muted); font-weight: 600; }
+    .exp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .exp-arrow { font-size: 0.8rem; color: var(--cyan); }
+    .exp-card.slot { border-style: dashed; background: transparent; }
+    .exp-card.slot .exp-id, .exp-card.slot .exp-title { color: var(--muted2); }
+    .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .how .panel p { font-size: 0.8rem; color: var(--muted); }
+    @media (max-width: 600px) {
+      .exp-card { grid-template-columns: 1fr; gap: 10px; }
+      .exp-side { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="https://tactikai.org" class="nav-logo">TACTIK AI</a>
+  <div class="nav-links">
+    <a href="/field-notebook/" class="active">Field Notebook</a>
+    <a href="https://tactikai.org">Platform</a>
+  </div>
+</nav>
+
+<main>
+  <div class="page-tag">Research · Open experiments</div>
+  <h1>Field <em>Notebook</em></h1>
+  <p class="page-lead">
+    Dated experiments that put TACTIK AI under test in the open. Each entry states its
+    <strong>method before its result</strong>, keeps the raw comparison visible, and marks anything
+    not yet confirmed as <span class="unknown">[UNKNOWN]</span> rather than filling the gap.
+  </p>
+
+  <section>
+    <div class="sec-head"><span class="sec-title">Experiments</span><span class="sec-line"></span></div>
+    <div class="exp-list" id="exp-list"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-title">House rules</span><span class="sec-line"></span></div>
+    <div class="how">
+      <div class="panel"><h3>Method first</h3><p>Each case study opens with how the test was run: who judged, what was blinded, and what was scored.</p></div>
+      <div class="panel"><h3>Show both sides</h3><p>Results are shown per question, side by side, so a reader can disagree with the verdict.</p></div>
+      <div class="panel"><h3>No filled gaps</h3><p>A value missing from the source record stays <span class="unknown">[UNKNOWN]</span> until it is confirmed.</p></div>
+    </div>
+  </section>
+</main>
+
+<script src="data/experiments.js"></script>
+<script>
+(function () {
+  var U = '<span class="unknown">[UNKNOWN]</span>';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function v(x) { return x == null || x === '' ? U : esc(x); }
+  var labels = { pending: 'Results pending', published: 'Published', planned: 'Planned' };
+  var list = document.getElementById('exp-list');
+  var html = (window.FIELD_NOTEBOOK || []).map(function (e) {
+    var subjects = (e.subjects || []).map(v).join(' vs ');
+    return '<a class="exp-card" href="' + esc(e.href) + '">' +
+      '<div><div class="exp-id">' + esc(e.id) + '</div><div class="exp-vol">' + esc(e.volume) + '</div></div>' +
+      '<div><div class="exp-title">' + esc(e.title) + '</div>' +
+        '<div class="exp-sum">' + esc(e.summary) + '</div>' +
+        '<div class="exp-meta"><span><b>Design</b> ' + v(e.design) + '</span>' +
+        '<span><b>Subjects</b> ' + subjects + '</span>' +
+        '<span><b>Questions</b> ' + v(e.questions) + '</span>' +
+        '<span><b>Date</b> ' + v(e.date) + '</span></div></div>' +
+      '<div class="exp-side"><span class="badge ' + esc(e.status) + '">' + esc(labels[e.status] || e.status) + '</span>' +
+        '<span class="exp-arrow">Read →</span></div>' +
+    '</a>';
+  }).join('');
+  var maxN = (window.FIELD_NOTEBOOK || []).reduce(function (m, e) { var n = parseInt(String(e.id).replace(/\D/g, ''), 10); return n > m ? n : m; }, 0);
+  var nextId = 'EXP-' + String(maxN + 1).padStart(3, '0');
+  html += '<div class="exp-card slot"><div><div class="exp-id">' + nextId + '</div></div>' +
+    '<div><div class="exp-title">Next entry</div><div class="exp-sum">Reserved for the next experiment.</div></div>' +
+    '<div class="exp-side"><span class="badge planned">Open slot</span></div></div>';
+  list.innerHTML = html;
+})();
+</script>
+</body>
+</html>
