@@ -50,6 +50,7 @@ export interface RiskRow {
 }
 
 export type Signal = "advance" | "stop";
+export type StopReason = "margin" | "fob-below-purchase" | null;
 
 export interface Brief {
   input: BriefInput;
@@ -57,6 +58,9 @@ export interface Brief {
   margin: number;
   marginPct: string;
   signal: Signal;
+  stopReason: StopReason;
+  /** FOB minus purchase price: what is left to pay freight, export overhead and profit. */
+  exportSpread: number;
   originLabel: string;
   channels: ChannelReading[];
   risks: RiskRow[];
@@ -76,9 +80,11 @@ export const PRODUCT_TYPE_OPTIONS: { id: ProductType; label: string }[] = [
   { id: "fresh-produce", label: "Producto fresco / perecedero" },
   { id: "processed-food", label: "Alimento procesado / empacado" },
   { id: "commodity-agri", label: "Commodity agrícola (seco / no perecedero)" },
-  { id: "textile", label: "Textil / confección" },
-  { id: "industrial", label: "Industrial / manufactura" },
 ];
+// "textile" and "industrial" keep their risk/validation templates below, but are not
+// offered yet: every channel above is a food / organic-retail channel, so a brief for
+// those categories would point exporters at the wrong buyers. Re-add them here once
+// they have their own channel set.
 
 export const fmt = (n: number) => (n < 0 ? "-$" : "$") + Math.abs(n).toFixed(2);
 
@@ -218,6 +224,8 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 
 export function buildBrief(input: BriefInput, now: Date = new Date()): Brief {
   const margin = input.farmPrice - input.cost;
+  const exportSpread = input.fob - input.farmPrice;
+  const stopReason: StopReason = margin <= 0 ? "margin" : exportSpread <= 0 ? "fob-below-purchase" : null;
   const marginPct = input.fob > 0 ? ((margin / input.fob) * 100).toFixed(1) : "—";
   const originLabel = input.origin || "el país de origen";
   const ctx = { product: input.product, fob: input.fob, unit: input.unit };
@@ -226,7 +234,9 @@ export function buildBrief(input: BriefInput, now: Date = new Date()): Brief {
     dateLabel: now.toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" }),
     margin,
     marginPct,
-    signal: margin > 0 && input.fob > input.cost ? "advance" : "stop",
+    signal: stopReason ? "stop" : "advance",
+    stopReason,
+    exportSpread,
     originLabel,
     channels: input.channels.map((id) => ({ id, ...CHANNEL_TEMPLATES[id](ctx) })),
     risks: RISK_TEMPLATES[input.productType],
@@ -234,10 +244,18 @@ export function buildBrief(input: BriefInput, now: Date = new Date()): Brief {
   };
 }
 
-export const SIGNAL_LABEL: Record<Signal, string> = {
-  advance: "Avanzar a validación",
-  stop: "Detener · margen no positivo",
-};
+export function signalLabel(b: Brief): string {
+  if (b.stopReason === "margin") return "Detener · margen no positivo";
+  if (b.stopReason === "fob-below-purchase") return "Detener · FOB no cubre precio de compra";
+  return "Avanzar a validación";
+}
+
+function stopText(b: Brief): string {
+  const u = b.input.unit;
+  return b.stopReason === "margin"
+    ? `el margen bruto es de ${fmt(b.margin)}/${u}`
+    : `el FOB propuesto (${fmt(b.input.fob)}/${u}) no cubre el precio de compra (${fmt(b.input.farmPrice)}/${u}), antes incluso de flete y overhead exportador`;
+}
 
 /** Plain-text versions of the narrative paragraphs, shared by the page and the Markdown export. */
 export function narrative(b: Brief) {
@@ -250,7 +268,7 @@ export function narrative(b: Brief) {
       `Tras un análisis preliminar de canales en ${i.market}, TACTIK AI identificó ${canales} con condiciones estructurales potencialmente compatibles con el piloto de exportación de ${i.product} procedente de ${b.originLabel}. El presente informe mapea los parámetros económicos de referencia, identifica los canales con mayor potencial de entrada y señala las validaciones requeridas para avanzar a una propuesta formal.`,
       b.signal === "advance"
         ? `La lectura de precio preliminar para ${i.market} sugiere una banda FOB defensiva de ${fmt(i.fob)}/${u} o más para proteger el margen del exportador (${fmt(b.margin)}/${u}, ${b.marginPct}% sobre FOB). Esta cifra deberá ajustarse con cotizaciones reales de flete, maduración y overhead exportador confirmados. El análisis no constituye oferta ni compromiso comercial; es un instrumento de navegación para la toma de decisiones del equipo de exportación.`
-        : `Con los parámetros declarados el margen bruto es de ${fmt(b.margin)}/${u}: la operación no protege margen antes de flete y overhead. No avanzar a canales hasta revisar costo unitario, precio de compra o FOB defensivo. El análisis no constituye oferta ni compromiso comercial.`,
+        : `Con los parámetros declarados ${stopText(b)}: la operación no protege margen. No avanzar a canales hasta revisar costo unitario, precio de compra o FOB defensivo. El análisis no constituye oferta ni compromiso comercial.`,
     ],
     scope: [
       `Este análisis cubre ${plural(n, "canal de distribución", "canales de distribución")} en ${i.market}: ${channels.map((c) => c.name).join(", ")}. Para cada canal se presenta una lectura preliminar de condiciones de mercado y los requisitos mínimos de entrada identificados por TACTIK AI.`,
@@ -263,7 +281,7 @@ export function narrative(b: Brief) {
     keyMessage:
       b.signal === "advance"
         ? `El piloto de exportación de ${i.product} desde ${b.originLabel} hacia ${i.market} muestra señales preliminares de viabilidad en ${n > 2 ? "varios" : "algunos"} de los canales evaluados, condicionada a la confirmación de certificaciones y un FOB mínimo de ${fmt(i.fob)}/${u}. El paso inmediato es completar las validaciones pendientes antes de hacer cualquier oferta formal. No avanzar a propuesta sin precio confirmado de flete y certificación activa vigente.`
-        : `Con un margen bruto de ${fmt(b.margin)}/${u}, el piloto de ${i.product} hacia ${i.market} no es viable con los parámetros actuales. El paso inmediato es revisar la estructura de costo y el FOB defensivo antes de abrir conversación con cualquier canal.`,
+        : `Con los parámetros actuales ${stopText(b)}, por lo que el piloto de ${i.product} hacia ${i.market} no es viable todavía. El paso inmediato es revisar la estructura de costo y el FOB defensivo antes de abrir conversación con cualquier canal.`,
   };
 }
 
@@ -279,7 +297,7 @@ export function briefToMarkdown(b: Brief): string {
     `- Fecha: ${b.dateLabel}`,
     `- Versión: ${i.version || "V1"} · Uso interno`,
     `- Canales evaluados: ${plural(b.channels.length, "canal", "canales")}`,
-    `- Señal preliminar: ${SIGNAL_LABEL[b.signal]}`,
+    `- Señal preliminar: ${signalLabel(b)}`,
     i.purpose ? `- Propósito: ${i.purpose}` : "",
     "",
     "## 1. Resumen ejecutivo",
@@ -291,6 +309,7 @@ export function briefToMarkdown(b: Brief): string {
     `| Costo unitario total | ${fmt(i.cost)} | Incluye empaque, mano de obra, indirectos |`,
     `| **Margen bruto estimado** | **${fmt(b.margin)}** | ${b.marginPct}% sobre FOB |`,
     `| FOB defensa propuesto | ${fmt(i.fob)} | Precio mínimo de salida para proteger margen |`,
+    `| Diferencial FOB − compra | ${fmt(b.exportSpread)} | Disponible para flete, overhead y utilidad |`,
     "| Flete estimado | Por confirmar | Cotizar con naviera / consolidador |",
     "",
     "## 3. Alcance del análisis",

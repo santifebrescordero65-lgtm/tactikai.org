@@ -1,4 +1,4 @@
-import { Brief, RISK_LABEL, SIGNAL_LABEL, fmt, narrative, plural } from "@/lib/brief";
+import { Brief, RISK_LABEL, fmt, narrative, plural, signalLabel } from "@/lib/brief";
 
 const Section = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
   <div className="doc-section">
@@ -50,7 +50,7 @@ const BriefDocument = ({ brief }: { brief: Brief }) => {
             <div className="doc-meta-val">{plural(brief.channels.length, "canal", "canales")}</div>
           </div>
         </div>
-        <div className={`doc-signal doc-signal-${brief.signal}`}>Señal preliminar · {SIGNAL_LABEL[brief.signal]}</div>
+        <div className={`doc-signal doc-signal-${brief.signal}`}>Señal preliminar · {signalLabel(brief)}</div>
         <div className="doc-cover-footer">
           <span>{i.purpose ? `Propósito: ${i.purpose}` : "Propósito: exploración de viabilidad de exportación"}</span>
           <span className="doc-tactik-badge">TACTIK AI</span>
@@ -92,6 +92,11 @@ const BriefDocument = ({ brief }: { brief: Brief }) => {
                   <td>FOB defensa propuesto</td>
                   <td>{fmt(i.fob)}</td>
                   <td>Precio mínimo de salida para proteger margen</td>
+                </tr>
+                <tr>
+                  <td>Diferencial FOB − compra</td>
+                  <td>{fmt(brief.exportSpread)}</td>
+                  <td>Disponible para flete, overhead y utilidad</td>
                 </tr>
                 <tr>
                   <td>Flete estimado (a confirmar)</td>
